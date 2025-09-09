@@ -1,0 +1,487 @@
+{
+    "configuration" : {
+        "@" : {
+            "junos:changed-seconds" : "1754640301",
+            "junos:changed-localtime" : "2025-08-08 08:05:01 UTC"
+        },
+        "version" : "20.2R3-S2.5",
+        "system" : {
+            "root-authentication" : {
+                "encrypted-password" : "$6$1FfCB.NF$cwixtd6zu8GEOYqe/T2jkLtrMv7Rui1KTsln03M6Nt2zWMbU61UKnPzbMjA0e8wrAL94c9S1BJQBPx0ZjWbqg/"
+            },
+            "services" : {
+                "ssh" : [null],
+                "web-management" : {
+                    "http" : {
+                        "interface" : ["fxp0.0"]
+                    },
+                    "https" : {
+                        "system-generated-certificate" : [null],
+                        "interface" : ["fxp0.0"]
+                    }
+                }
+            },
+            "syslog" : {
+                "user" : [
+                {
+                    "name" : "*",
+                    "contents" : [
+                    {
+                        "name" : "any",
+                        "emergency" : [null]
+                    }
+                    ]
+                }
+                ],
+                "file" : [
+                {
+                    "name" : "messages",
+                    "contents" : [
+                    {
+                        "name" : "any",
+                        "any" : [null]
+                    },
+                    {
+                        "name" : "authorization",
+                        "info" : [null]
+                    }
+                    ]
+                },
+                {
+                    "name" : "interactive-commands",
+                    "contents" : [
+                    {
+                        "name" : "interactive-commands",
+                        "any" : [null]
+                    }
+                    ]
+                }
+                ]
+            },
+            "license" : {
+                "autoupdate" : {
+                    "url" : [
+                    {
+                        "name" : "https://ae1.juniper.net/junos/key_retrieval"
+                    }
+                    ]
+                }
+            }
+        },
+        "security" : {
+            "screen" : {
+                "ids-option" : [
+                {
+                    "name" : "untrust-screen",
+                    "icmp" : {
+                        "ping-death" : [null]
+                    },
+                    "ip" : {
+                        "source-route-option" : [null],
+                        "tear-drop" : [null]
+                    },
+                    "tcp" : {
+                        "syn-flood" : {
+                            "alarm-threshold" : 1024,
+                            "attack-threshold" : 200,
+                            "source-threshold" : 1024,
+                            "destination-threshold" : 2048,
+                            "queue-size" : 2000,
+                            "timeout" : 20
+                        },
+                        "land" : [null]
+                    }
+                }
+                ]
+            },
+            "nat" : {
+                "source" : {
+                    "rule-set" : [
+                    {
+                        "name" : "NAT1",
+                        "from" : {
+                            "interface" : ["ge-0/0/1.100", "ge-0/0/1.101", "ge-0/0/1.102"]
+                        },
+                        "to" : {
+                            "zone" : ["WAN"]
+                        },
+                        "rule" : [
+                        {
+                            "name" : "1A",
+                            "src-nat-rule-match" : {
+                                "source-address" : ["0.0.0.0/0"]
+                            },
+                            "then" : {
+                                "source-nat" : {
+                                    "interface" : [null]
+                                }
+                            }
+                        }
+                        ]
+                    }
+                    ]
+                },
+                "destination" : {
+                    "pool" : [
+                    {
+                        "name" : "webServerHttps",
+                        "address" : {
+                            "ipaddr" : "192.168.10.100/32",
+                            "port" : 443
+                        }
+                    },
+                    {
+                        "name" : "webServer",
+                        "address" : {
+                            "ipaddr" : "192.168.10.100/32"
+                        }
+                    },
+                    {
+                        "name" : "web_srv_farm",
+                        "address" : {
+                            "ipaddr" : "192.168.20.100/32"
+                        }
+                    },
+                    {
+                        "name" : "web_uat",
+                        "address" : {
+                            "ipaddr" : "192.168.30.100/32"
+                        }
+                    },
+                    {
+                        "name" : "sshServer1",
+                        "address" : {
+                            "ipaddr" : "192.168.10.5/32",
+                            "port" : 22
+                        }
+                    }
+                    ],
+                    "rule-set" : [
+                    {
+                        "name" : "NAT1",
+                        "from" : {
+                            "zone" : ["WAN"]
+                        },
+                        "rule" : [
+                        {
+                            "name" : "1A",
+                            "dest-nat-rule-match" : {
+                                "destination-address" : {
+                                    "dst-addr" : "192.168.3.251/32"
+                                }
+                            },
+                            "then" : {
+                                "destination-nat" : {
+                                    "pool" : {
+                                        "pool-name" : "webServer"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name" : "2A",
+                            "dest-nat-rule-match" : {
+                                "destination-address" : {
+                                    "dst-addr" : "192.168.3.250/32"
+                                }
+                            },
+                            "then" : {
+                                "destination-nat" : {
+                                    "pool" : {
+                                        "pool-name" : "web_srv_farm"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name" : "3A",
+                            "dest-nat-rule-match" : {
+                                "destination-address" : {
+                                    "dst-addr" : "192.168.3.249/32"
+                                }
+                            },
+                            "then" : {
+                                "destination-nat" : {
+                                    "pool" : {
+                                        "pool-name" : "web_uat"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name" : "4A",
+                            "dest-nat-rule-match" : {
+                                "destination-address" : {
+                                    "dst-addr" : "192.168.3.253/32"
+                                }
+                            },
+                            "then" : {
+                                "destination-nat" : {
+                                    "pool" : {
+                                        "pool-name" : "sshServer1"
+                                    }
+                                }
+                            }
+                        }
+                        ]
+                    }
+                    ]
+                },
+                "proxy-arp" : {
+                    "interface" : [
+                    {
+                        "name" : "ge-0/0/0.0",
+                        "address" : [
+                        {
+                            "name" : "192.168.3.250/32"
+                        },
+                        {
+                            "name" : "192.168.3.249/32"
+                        },
+                        {
+                            "name" : "192.168.3.253/32"
+                        }
+                        ]
+                    }
+                    ]
+                }
+            },
+            "policies" : {
+                "policy" : [
+                {
+                    "from-zone-name" : "trust",
+                    "to-zone-name" : "trust",
+                    "policy" : [
+                    {
+                        "name" : "default-permit",
+                        "match" : {
+                            "source-address" : ["any"],
+                            "destination-address" : ["any"],
+                            "application" : ["any"]
+                        },
+                        "then" : {
+                            "permit" : [null]
+                        }
+                    }
+                    ]
+                },
+                {
+                    "from-zone-name" : "trust",
+                    "to-zone-name" : "untrust",
+                    "policy" : [
+                    {
+                        "name" : "default-permit",
+                        "match" : {
+                            "source-address" : ["any"],
+                            "destination-address" : ["any"],
+                            "application" : ["any"]
+                        },
+                        "then" : {
+                            "permit" : [null]
+                        }
+                    }
+                    ]
+                },
+                {
+                    "from-zone-name" : "SERVER",
+                    "to-zone-name" : "WAN",
+                    "policy" : [
+                    {
+                        "name" : "acceptAll",
+                        "match" : {
+                            "source-address" : ["any"],
+                            "destination-address" : ["any"],
+                            "application" : ["any"]
+                        },
+                        "then" : {
+                            "permit" : [null]
+                        }
+                    }
+                    ]
+                },
+                {
+                    "from-zone-name" : "WAN",
+                    "to-zone-name" : "SERVER",
+                    "policy" : [
+                    {
+                        "name" : "acceptAll",
+                        "match" : {
+                            "source-address" : ["any"],
+                            "destination-address" : ["any"],
+                            "application" : ["any"]
+                        },
+                        "then" : {
+                            "permit" : [null]
+                        }
+                    }
+                    ]
+                }
+                ]
+            },
+            "zones" : {
+                "security-zone" : [
+                {
+                    "name" : "trust",
+                    "tcp-rst" : [null]
+                },
+                {
+                    "name" : "untrust",
+                    "screen" : "untrust-screen"
+                },
+                {
+                    "name" : "WAN",
+                    "host-inbound-traffic" : {
+                        "system-services" : [
+                        {
+                            "name" : "all"
+                        }
+                        ]
+                    },
+                    "interfaces" : [
+                    {
+                        "name" : "ge-0/0/0.0"
+                    }
+                    ]
+                },
+                {
+                    "name" : "SERVER",
+                    "host-inbound-traffic" : {
+                        "system-services" : [
+                        {
+                            "name" : "all"
+                        }
+                        ],
+                        "protocols" : [
+                        {
+                            "name" : "all"
+                        }
+                        ]
+                    },
+                    "interfaces" : [
+                    {
+                        "name" : "ge-0/0/2.0"
+                    },
+                    {
+                        "name" : "ge-0/0/1.100"
+                    },
+                    {
+                        "name" : "ge-0/0/1.101"
+                    },
+                    {
+                        "name" : "ge-0/0/1.102"
+                    }
+                    ]
+                }
+                ]
+            }
+        },
+        "interfaces" : {
+            "interface" : [
+            {
+                "name" : "ge-0/0/0",
+                "unit" : [
+                {
+                    "name" : 0,
+                    "family" : {
+                        "inet" : {
+                            "address" : [
+                            {
+                                "name" : "192.168.3.251/24"
+                            }
+                            ]
+                        }
+                    }
+                }
+                ]
+            },
+            {
+                "name" : "ge-0/0/1",
+                "vlan-tagging" : [null],
+                "unit" : [
+                {
+                    "name" : 100,
+                    "vlan-id" : 100,
+                    "family" : {
+                        "inet" : {
+                            "address" : [
+                            {
+                                "name" : "192.168.10.1/24"
+                            }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name" : 101,
+                    "vlan-id" : 101,
+                    "family" : {
+                        "inet" : {
+                            "address" : [
+                            {
+                                "name" : "192.168.20.1/24"
+                            }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name" : 102,
+                    "vlan-id" : 102,
+                    "family" : {
+                        "inet" : {
+                            "address" : [
+                            {
+                                "name" : "192.168.30.1/24"
+                            }
+                            ]
+                        }
+                    }
+                }
+                ]
+            },
+            {
+                "name" : "ge-0/0/2",
+                "unit" : [
+                {
+                    "name" : 0,
+                    "family" : {
+                        "inet" : {
+                            "address" : [
+                            {
+                                "name" : "192.168.2.1/24"
+                            }
+                            ]
+                        }
+                    }
+                }
+                ]
+            },
+            {
+                "name" : "fxp0",
+                "unit" : [
+                {
+                    "name" : 0
+                }
+                ]
+            }
+            ]
+        },
+        "routing-options" : {
+            "static" : {
+                "route" : [
+                {
+                    "name" : "0.0.0.0/0",
+                    "next-hop" : ["192.168.3.1"]
+                },
+                {
+                    "@" : {
+                        "inactive" : true
+                    },
+                    "name" : "192.168.10.0/24",
+                    "next-hop" : ["192.168.10.100"]
+                }
+                ]
+            }
+        }
+    }
+}

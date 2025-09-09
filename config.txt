@@ -1,0 +1,284 @@
+version 20.2R3-S2.5;
+system {
+    root-authentication {
+        encrypted-password "$6$1FfCB.NF$cwixtd6zu8GEOYqe/T2jkLtrMv7Rui1KTsln03M6Nt2zWMbU61UKnPzbMjA0e8wrAL94c9S1BJQBPx0ZjWbqg/"; ## SECRET-DATA
+    }
+    services {
+        ssh;
+        web-management {
+            http {
+                interface fxp0.0;
+            }
+            https {
+                system-generated-certificate;
+                interface fxp0.0;
+            }
+        }
+    }
+    syslog {
+        user * {
+            any emergency;
+        }
+        file messages {
+            any any;
+            authorization info;
+        }
+        file interactive-commands {
+            interactive-commands any;
+        }
+    }
+    license {
+        autoupdate {
+            url https://ae1.juniper.net/junos/key_retrieval;
+        }
+    }
+}
+security {
+    screen {
+        ids-option untrust-screen {
+            icmp {
+                ping-death;
+            }
+            ip {
+                source-route-option;
+                tear-drop;
+            }
+            tcp {
+                syn-flood {
+                    alarm-threshold 1024;
+                    attack-threshold 200;
+                    source-threshold 1024;
+                    destination-threshold 2048;
+                    queue-size 2000; ## Warning: 'queue-size' is deprecated
+                    timeout 20;
+                }
+                land;
+            }
+        }
+    }
+    nat {
+        source {
+            rule-set NAT1 {
+                from interface [ ge-0/0/1.100 ge-0/0/1.101 ge-0/0/1.102 ];
+                to zone WAN;
+                rule 1A {
+                    match {
+                        source-address 0.0.0.0/0;
+                    }
+                    then {
+                        source-nat {
+                            interface;
+                        }
+                    }
+                }
+            }
+        }
+        destination {
+            pool webServerHttps {
+                address 192.168.10.100/32 port 443;
+            }
+            pool webServer {
+                address 192.168.10.100/32;
+            }
+            pool web_srv_farm {
+                address 192.168.20.100/32;
+            }
+            pool web_uat {
+                address 192.168.30.100/32;
+            }
+            pool sshServer1 {
+                address 192.168.10.5/32 port 22;
+            }
+            rule-set NAT1 {
+                from zone WAN;
+                rule 1A {
+                    match {
+                        destination-address 192.168.3.251/32;
+                    }
+                    then {
+                        destination-nat {
+                            pool {
+                                webServer;
+                            }
+                        }
+                    }
+                }
+                rule 2A {
+                    match {
+                        destination-address 192.168.3.250/32;
+                    }
+                    then {
+                        destination-nat {
+                            pool {
+                                web_srv_farm;
+                            }
+                        }
+                    }
+                }
+                rule 3A {
+                    match {
+                        destination-address 192.168.3.249/32;
+                    }
+                    then {
+                        destination-nat {
+                            pool {
+                                web_uat;
+                            }
+                        }
+                    }
+                }
+                rule 4A {
+                    match {
+                        destination-address 192.168.3.253/32;
+                    }
+                    then {
+                        destination-nat {
+                            pool {
+                                sshServer1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        proxy-arp {
+            interface ge-0/0/0.0 {
+                address {
+                    192.168.3.250/32;
+                    192.168.3.249/32;
+                    192.168.3.253/32;
+                }
+            }
+        }
+    }
+    policies {
+        from-zone trust to-zone trust {
+            policy default-permit {
+                match {
+                    source-address any;
+                    destination-address any;
+                    application any;
+                }
+                then {
+                    permit;
+                }
+            }
+        }
+        from-zone trust to-zone untrust {
+            policy default-permit {
+                match {
+                    source-address any;
+                    destination-address any;
+                    application any;
+                }
+                then {
+                    permit;
+                }
+            }
+        }
+        from-zone SERVER to-zone WAN {
+            policy acceptAll {
+                match {
+                    source-address any;
+                    destination-address any;
+                    application any;
+                }
+                then {
+                    permit;
+                }
+            }
+        }
+        from-zone WAN to-zone SERVER {
+            policy acceptAll {
+                match {
+                    source-address any;
+                    destination-address any;
+                    application any;
+                }
+                then {
+                    permit;
+                }
+            }
+        }
+    }
+    zones {
+        security-zone trust {
+            tcp-rst;
+        }
+        security-zone untrust {
+            screen untrust-screen;
+        }
+        security-zone WAN {
+            host-inbound-traffic {
+                system-services {
+                    all;
+                }
+            }
+            interfaces {
+                ge-0/0/0.0;
+            }
+        }
+        security-zone SERVER {
+            host-inbound-traffic {
+                system-services {
+                    all;
+                }
+                protocols {
+                    all;
+                }
+            }
+            interfaces {
+                ge-0/0/2.0;
+                ge-0/0/1.100;
+                ge-0/0/1.101;
+                ge-0/0/1.102;
+            }
+        }
+    }
+}
+interfaces {
+    ge-0/0/0 {
+        unit 0 {
+            family inet {
+                address 192.168.3.251/24;
+            }
+        }
+    }
+    ge-0/0/1 {
+        vlan-tagging;
+        unit 100 {
+            vlan-id 100;
+            family inet {
+                address 192.168.10.1/24;
+            }
+        }
+        unit 101 {
+            vlan-id 101;
+            family inet {
+                address 192.168.20.1/24;
+            }
+        }
+        unit 102 {
+            vlan-id 102;
+            family inet {
+                address 192.168.30.1/24;
+            }
+        }
+    }
+    ge-0/0/2 {
+        unit 0 {
+            family inet {
+                address 192.168.2.1/24;
+            }
+        }
+    }
+    fxp0 {
+        unit 0;
+    }
+}
+routing-options {
+    static {
+        route 0.0.0.0/0 next-hop 192.168.3.1;
+        inactive: route 192.168.10.0/24 next-hop 192.168.10.100;
+    }
+}
